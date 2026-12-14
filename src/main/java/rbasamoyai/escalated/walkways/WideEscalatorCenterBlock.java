@@ -1,6 +1,6 @@
 package rbasamoyai.escalated.walkways;
 
-import com.tterrag.registrate.util.nullness.NonNullSupplier;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -12,7 +12,7 @@ import rbasamoyai.escalated.index.EscalatedShapes;
 
 public class WideEscalatorCenterBlock extends NarrowEscalatorBlock {
 
-    public WideEscalatorCenterBlock(Properties properties, NonNullSupplier<WalkwaySet> walkwaySetSupplier) {
+    public WideEscalatorCenterBlock(Properties properties, Supplier<WalkwaySet> walkwaySetSupplier) {
         super(properties, walkwaySetSupplier);
     }
 

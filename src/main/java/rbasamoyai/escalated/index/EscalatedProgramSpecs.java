@@ -1,10 +1,10 @@
 package rbasamoyai.escalated.index;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import rbasamoyai.escalated.CreateEscalated;
 
 public class EscalatedProgramSpecs {
 
-    public static final ResourceLocation HANDRAIL = CreateEscalated.resource("handrail");
+    public static final Identifier HANDRAIL = CreateEscalated.resource("handrail");
 
 }

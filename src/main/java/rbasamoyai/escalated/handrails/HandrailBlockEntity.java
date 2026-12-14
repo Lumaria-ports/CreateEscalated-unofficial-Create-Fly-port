@@ -1,10 +1,17 @@
 package rbasamoyai.escalated.handrails;
 
-import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
-import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import dev.engine_room.flywheel.lib.visualization.VisualizationHelper;
-import net.createmod.catnip.data.Iterate;
-import net.createmod.catnip.nbt.NBTHelper;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import rbasamoyai.escalated.index.EscalatedBlockEntities;
+import com.zurrtum.create.foundation.block.ProperWaterloggedBlock;
+import com.zurrtum.create.foundation.blockEntity.SmartBlockEntity;
+import com.zurrtum.create.api.behaviour.BlockEntityBehaviour;
+import com.zurrtum.create.client.flywheel.lib.visualization.VisualizationHelper;
+import com.zurrtum.create.catnip.data.Iterate;
+import com.zurrtum.create.catnip.nbt.NBTHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -13,10 +20,9 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import rbasamoyai.escalated.platform.EnvExecute;
 import rbasamoyai.escalated.walkways.WalkwayBlockEntity;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 public class HandrailBlockEntity extends SmartBlockEntity {
@@ -25,12 +31,12 @@ public class HandrailBlockEntity extends SmartBlockEntity {
     public boolean propagateBreak = true;
     private DyeColor handrailColor = null;
 
-    public HandrailBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public HandrailBlockEntity(BlockPos pos, BlockState state) {
+        super(EscalatedBlockEntities.HANDRAIL, pos, state);
     }
 
     @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+    public void addBehaviours(List<BlockEntityBehaviour<?>> behaviours) {
 
     }
 
@@ -47,7 +53,7 @@ public class HandrailBlockEntity extends SmartBlockEntity {
     public boolean setHandrailColor(@Nullable DyeColor colorIn) {
         if (colorIn == this.handrailColor)
             return false;
-        if (this.level.isClientSide)
+        if (this.level.isClientSide())
             return true;
 
         int MAX_ITER = 1100;
@@ -95,22 +101,54 @@ public class HandrailBlockEntity extends SmartBlockEntity {
 
     @Nullable public DyeColor getHandrailColor() { return this.handrailColor; }
 
+    /** Takes down the rest of the handrail. Only runs when this block is replaced by a different one. */
     @Override
-    protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.read(tag, registries, clientPacket);
-        this.width = tag.getInt("Width");
-        this.handrailColor = tag.contains("Dye", Tag.TAG_STRING) ? NBTHelper.readEnum(tag, "Dye", DyeColor.class) : null;
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        Level level = this.level;
+        if (level == null || level.isClientSide() || !this.propagateBreak)
+            return;
+        int width = this.width;
 
-        if (clientPacket)
-            EnvExecute.executeOnClient(() -> () -> VisualizationHelper.queueUpdate(this));
+        // Forwards and backwards
+        for (boolean forward : Iterate.trueAndFalse) {
+            BlockPos otherPos = AbstractHandrailBlock.nextSegmentPosition(state, pos, forward);
+            if (otherPos == null)
+                continue;
+            BlockState otherState = level.getBlockState(otherPos);
+            if (!(otherState.getBlock() instanceof AbstractHandrailBlock))
+                continue;
+            if (level.getBlockEntity(otherPos) instanceof HandrailBlockEntity handrailBE)
+                handrailBE.width = width; // Propagate this width for blocked breaking
+            level.setBlock(otherPos, ProperWaterloggedBlock.withWater(level, Blocks.AIR.defaultBlockState(), otherPos), 3);
+            level.levelEvent(2001, otherPos, Block.getId(otherState));
+        }
+
+        // Destroy other side if present
+        AbstractHandrailBlock.Side side = state.getValue(AbstractHandrailBlock.SIDE);
+        if (side != AbstractHandrailBlock.Side.BOTH && width > 1) { // width check used for handrail relocation or mirror deletion
+            Direction dir = state.getValue(AbstractHandrailBlock.FACING);
+            Direction checkDir = side == AbstractHandrailBlock.Side.LEFT ? dir.getClockWise() : dir.getCounterClockWise();
+            BlockPos otherPos = pos.relative(checkDir, width - 1);
+            if (level.getBlockEntity(otherPos) instanceof HandrailBlockEntity handrailBE)
+                handrailBE.width = 0; // Make sure this code doesn't check on the other side
+            level.setBlock(otherPos, ProperWaterloggedBlock.withWater(level, Blocks.AIR.defaultBlockState(), otherPos), 3);
+            level.levelEvent(2001, otherPos, Block.getId(level.getBlockState(otherPos)));
+        }
     }
 
     @Override
-    protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.write(tag, registries, clientPacket);
-        tag.putInt("Width", this.width);
-        if (this.handrailColor != null)
-            NBTHelper.writeEnum(tag, "Dye", this.handrailColor);
+    protected void read(ValueInput view, boolean clientPacket) {
+        super.read(view, clientPacket);
+        this.width = view.getIntOr("Width", 1);
+        this.handrailColor = view.read("Dye", DyeColor.CODEC).orElse(null);
+    }
+
+    @Override
+    protected void write(ValueOutput view, boolean clientPacket) {
+        super.write(view, clientPacket);
+        view.putInt("Width", this.width);
+        view.storeNullable("Dye", DyeColor.CODEC, this.handrailColor);
     }
 
 }

@@ -1,9 +1,12 @@
 package rbasamoyai.escalated.walkways;
 
-import com.simibubi.create.content.kinetics.base.IRotate;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
-import net.createmod.catnip.data.Iterate;
-import net.createmod.catnip.nbt.NBTHelper;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import rbasamoyai.escalated.index.EscalatedBlockEntities;
+import com.zurrtum.create.content.kinetics.base.IRotate;
+import com.zurrtum.create.content.kinetics.base.KineticBlockEntity;
+import com.zurrtum.create.catnip.data.Iterate;
+import com.zurrtum.create.catnip.nbt.NBTHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -19,7 +22,7 @@ import net.minecraft.world.phys.AABB;
 import rbasamoyai.escalated.advancements.WalkwayTravelTracker;
 import rbasamoyai.escalated.walkways.WalkwayMovementHandler.TransportedEntityInfo;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.*;
 
 /**
@@ -36,12 +39,8 @@ public class WalkwayBlockEntity extends KineticBlockEntity {
     protected int updateCount = 0;
 
     private DyeColor color = null;
-
-    public boolean resetClientRender;
-    public boolean lazyResetClientRender;
-
-    public WalkwayBlockEntity(BlockEntityType<?> typeIn, BlockPos pos, BlockState state) {
-        super(typeIn, pos, state);
+    public WalkwayBlockEntity(BlockPos pos, BlockState state) {
+        super(EscalatedBlockEntities.WALKWAY, pos, state);
         this.widthReferencePos = this.getBlockPos();
         this.setLazyTickRate(3);
     }
@@ -50,10 +49,6 @@ public class WalkwayBlockEntity extends KineticBlockEntity {
     public void tick() {
         if (this.walkwayLength == 0)
             WalkwayBlock.initWalkway(this.level, this.worldPosition);
-        if (this.level.isClientSide && this.lazyResetClientRender) {
-            this.lazyResetClientRender = false;
-            this.resetClientRender = true;
-        }
 
         super.tick();
 
@@ -99,7 +94,7 @@ public class WalkwayBlockEntity extends KineticBlockEntity {
                 }
             }
             if (!canBeTransported || leftTheBelt) {
-                if (entity instanceof Player player && !this.level.isClientSide)
+                if (entity instanceof Player player && !this.level.isClientSide())
                     WalkwayTravelTracker.stopTrackingPlayerOnWalkway(player);
                 iter.remove();
                 continue;
@@ -257,7 +252,7 @@ public class WalkwayBlockEntity extends KineticBlockEntity {
     public boolean applyColor(@Nullable DyeColor colorIn) {
         if (colorIn == this.color)
             return false;
-        if (this.level.isClientSide)
+        if (this.level.isClientSide())
             return true;
 
         int WIDTH_LIMIT = 256;
@@ -288,67 +283,52 @@ public class WalkwayBlockEntity extends KineticBlockEntity {
     @Nullable public DyeColor getColor() { return this.color; }
 
     @Override
-    protected void write(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
+    protected void write(ValueOutput view, boolean clientPacket) {
         if (this.controller != null)
-            compound.put("Controller", NbtUtils.writeBlockPos(this.controller));
-        compound.putBoolean("IsController", this.isController());
-        compound.putInt("Length", this.walkwayLength);
+            view.store("Controller", BlockPos.CODEC, this.controller);
+        view.putBoolean("IsController", this.isController());
+        view.putInt("Length", this.walkwayLength);
         if (this.isController()) {
-            compound.putFloat("VisualProgress", this.visualProgress);
-            compound.putInt("Width", this.walkwayWidth);
-            if (this.widthReferencePos != null)
-                compound.put("WidthReferencePos", NbtUtils.writeBlockPos(this.widthReferencePos));
+            view.putFloat("VisualProgress", this.visualProgress);
+            view.putInt("Width", this.walkwayWidth);
+            view.storeNullable("WidthReferencePos", BlockPos.CODEC, this.widthReferencePos);
         }
+        view.storeNullable("Dye", DyeColor.CODEC, this.color);
 
-        if (this.color != null)
-            NBTHelper.writeEnum(compound, "Dye", this.color);
-
-        super.write(compound, registries, clientPacket);
-
-        if (!clientPacket)
-            return;
-
-        if (this.resetClientRender)
-            compound.putBoolean("UpdateRendering", false);
+        super.write(view, clientPacket);
     }
 
     @Override
-    protected void read(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
-        super.read(compound, registries, clientPacket);
+    protected void read(ValueInput view, boolean clientPacket) {
+        super.read(view, clientPacket);
 
-        if (compound.getBoolean("IsController")) {
+        if (view.getBooleanOr("IsController", false)) {
             this.controller = this.worldPosition;
-            this.visualProgress = compound.getFloat("VisualProgress");
-            this.walkwayWidth = compound.getInt("Width");
-            this.widthReferencePos = NbtUtils.readBlockPos(compound, "WidthReferencePos").orElse(this.getBlockPos());
+            this.visualProgress = view.getFloatOr("VisualProgress", 0);
+            this.walkwayWidth = view.getIntOr("Width", 1);
+            this.widthReferencePos = view.read("WidthReferencePos", BlockPos.CODEC).orElse(this.getBlockPos());
         }
 
-        this.color = compound.contains("Dye", Tag.TAG_STRING) ? NBTHelper.readEnum(compound, "Dye", DyeColor.class) : null;
+        this.color = view.read("Dye", DyeColor.CODEC).orElse(null);
 
         if (!this.wasMoved) {
             if (!this.isController())
-                this.controller = NbtUtils.readBlockPos(compound, "Controller").orElse(null);
-            this.walkwayLength = compound.getInt("Length");
+                this.controller = view.read("Controller", BlockPos.CODEC).orElse(null);
+            this.walkwayLength = view.getIntOr("Length", 0);
         }
 
-        if (!clientPacket)
-            return;
-
-        if (this.isController()) {
-            this.lazyResetClientRender = true;
+        if (clientPacket && this.isController()) {
             float speed = this.getWalkwayMovementSpeed();
             this.visualProgress += speed;
             if (Math.abs(this.visualProgress) > 0.5f) // reset offset
                 this.visualProgress = Math.signum(this.visualProgress) * (Math.abs(this.visualProgress) % 0.5f);
         }
-        this.resetClientRender |= compound.contains("UpdateRendering"); // Don't interrupt existing update render
     }
 
     @Override
-    public void writeSafe(CompoundTag tag, HolderLookup.Provider registries) {
-        super.writeSafe(tag, registries);
-        if (this.color != null)
-            NBTHelper.writeEnum(tag, "Dye", this.color);
+    public void writeSafe(ValueOutput view) {
+        super.writeSafe(view);
+        view.storeNullable("Dye", DyeColor.CODEC, this.color);
     }
 
 }

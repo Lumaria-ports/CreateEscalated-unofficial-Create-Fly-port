@@ -1,11 +1,12 @@
 package rbasamoyai.escalated.walkways;
 
-import com.simibubi.create.content.kinetics.base.KineticBlock;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
-import com.simibubi.create.content.kinetics.simpleRelays.AbstractSimpleShaftBlock;
-import com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
-import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
-import net.createmod.catnip.math.VecHelper;
+import net.minecraft.server.level.ServerPlayer;
+import com.zurrtum.create.content.kinetics.base.KineticBlock;
+import com.zurrtum.create.content.kinetics.base.KineticBlockEntity;
+import com.zurrtum.create.content.kinetics.simpleRelays.AbstractSimpleShaftBlock;
+import com.zurrtum.create.content.kinetics.simpleRelays.ShaftBlock;
+import com.zurrtum.create.foundation.block.ProperWaterloggedBlock;
+import com.zurrtum.create.catnip.math.VecHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvent;
@@ -23,7 +24,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import rbasamoyai.escalated.config.EscalatedConfigs;
+import rbasamoyai.escalated.config.EscalatedConfig;
 import rbasamoyai.escalated.handrails.AbstractHandrailBlock;
 import rbasamoyai.escalated.handrails.HandrailBlockEntity;
 import rbasamoyai.escalated.index.EscalatedDataComponents;
@@ -49,8 +50,6 @@ public class WalkwayConnectorItem extends BlockItem {
         this.otherBlocks.addAll(Arrays.asList(otherBlocks));
     }
 
-    @Override public String getDescriptionId() { return this.getOrCreateDescriptionId(); }
-
     @Override
     public InteractionResult useOn(UseOnContext context) {
         // Copied from BeltConnectorItem#useOn --ritchie
@@ -65,7 +64,7 @@ public class WalkwayConnectorItem extends BlockItem {
         BlockPos pos = context.getClickedPos();
         boolean validAxis = validateAxis(level, pos);
 
-        if (level.isClientSide)
+        if (level.isClientSide())
             return validAxis ? InteractionResult.SUCCESS : InteractionResult.FAIL;
 
         BlockPos firstTerminal = null;
@@ -88,7 +87,8 @@ public class WalkwayConnectorItem extends BlockItem {
 
             if (firstTerminal != null && !firstTerminal.equals(pos)) {
                 this.createSteps(level, firstTerminal, pos);
-                EscalatedTriggers.WALKWAY.tryAwardingTo(playerEntity);
+                if (playerEntity instanceof ServerPlayer serverPlayer)
+            EscalatedTriggers.WALKWAY.trigger(serverPlayer);
                 if (!playerEntity.isCreative())
                     context.getItemInHand()
                             .shrink(1);
@@ -98,21 +98,21 @@ public class WalkwayConnectorItem extends BlockItem {
                     .isEmpty()) {
                 heldStack.remove(EscalatedDataComponents.WALKWAY_FIRST_TERMINAL);
                 playerEntity.getCooldowns()
-                        .addCooldown(this, 5);
+                        .addCooldown(context.getItemInHand(), 5);
             }
             return InteractionResult.SUCCESS;
         }
 
         heldStack.set(EscalatedDataComponents.WALKWAY_FIRST_TERMINAL, pos);
         playerEntity.getCooldowns()
-                .addCooldown(this, 5);
+                .addCooldown(context.getItemInHand(), 5);
         return InteractionResult.SUCCESS;
     }
 
-    public int maxWalkwayLength() { return EscalatedConfigs.SERVER.maxWalkwayLength.get(); }
-    public int maxEscalatorHeight() { return EscalatedConfigs.SERVER.maxEscalatorHeight.get(); }
-    public int maxWalkwayWidth() { return EscalatedConfigs.SERVER.maxWalkwayWidth.get(); }
-    public int maxEscalatorWidth() { return EscalatedConfigs.SERVER.maxEscalatorWidth.get(); }
+    public int maxWalkwayLength() { return EscalatedConfig.maxWalkwayLength; }
+    public int maxEscalatorHeight() { return EscalatedConfig.maxEscalatorHeight; }
+    public int maxWalkwayWidth() { return EscalatedConfig.maxWalkwayWidth; }
+    public int maxEscalatorWidth() { return EscalatedConfig.maxEscalatorWidth; }
 
     public static boolean validateAxis(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
@@ -304,7 +304,7 @@ public class WalkwayConnectorItem extends BlockItem {
                 return;
             Collections.reverse(list);
             int sz = list.size();
-            Direction face = Direction.getNearest(actualDiff.getX(), actualDiff.getY(), actualDiff.getZ());
+            Direction face = Direction.getApproximateNearest(actualDiff.getX(), actualDiff.getY(), actualDiff.getZ());
 
             for (int i = 0; i < sz; ++i) {
                 BlockPos srcPos = list.get(i);
@@ -333,14 +333,12 @@ public class WalkwayConnectorItem extends BlockItem {
                     newWalkwayBE.applyColor(color);
                     newWalkwayBE.setVisualProgress(visualProgress);
                     newWalkwayBE.widthReferencePos = referencePos;
-                    newWalkwayBE.resetClientRender = true;
                     newWalkwayBE.notifyUpdate();
                 }
                 if (level.getBlockEntity(destPos) instanceof WalkwayBlockEntity destWalkwayBE) {
                     destWalkwayBE.applyColor(color);
                     destWalkwayBE.setVisualProgress(visualProgress);
                     destWalkwayBE.widthReferencePos = referencePos;
-                    destWalkwayBE.resetClientRender = true;
                     destWalkwayBE.notifyUpdate();
                 }
             }

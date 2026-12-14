@@ -1,6 +1,6 @@
 package rbasamoyai.escalated.walkways;
 
-import com.tterrag.registrate.util.nullness.NonNullSupplier;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -16,8 +16,8 @@ public interface WalkwaySet {
 
     boolean blockInSet(BlockState state);
 
-    record Impl(NonNullSupplier<Block> narrow, NonNullSupplier<Block> wideSide, NonNullSupplier<Block> wideCenter,
-                NonNullSupplier<Block> terminal, NonNullSupplier<Block> handrail) implements WalkwaySet {
+    record Impl(Supplier<Block> narrow, Supplier<Block> wideSide, Supplier<Block> wideCenter,
+                Supplier<Block> terminal, Supplier<Block> handrail) implements WalkwaySet {
         @Override
         public BlockState getNarrowBlock(Level level, BlockState state, BlockPos pos) {
             return this.narrow.get().defaultBlockState();

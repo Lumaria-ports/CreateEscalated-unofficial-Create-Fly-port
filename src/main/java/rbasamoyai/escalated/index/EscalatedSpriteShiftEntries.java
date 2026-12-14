@@ -1,7 +1,7 @@
 package rbasamoyai.escalated.index;
 
-import net.createmod.catnip.render.SpriteShiftEntry;
-import net.createmod.catnip.render.SpriteShifter;
+import com.zurrtum.create.client.catnip.render.SpriteShiftEntry;
+import com.zurrtum.create.client.catnip.render.SpriteShifter;
 import net.minecraft.world.item.DyeColor;
 import rbasamoyai.escalated.CreateEscalated;
 

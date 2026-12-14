@@ -1,5 +1,6 @@
 package rbasamoyai.escalated.advancements;
 
+import net.minecraft.server.level.ServerPlayer;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.player.Player;
@@ -27,9 +28,11 @@ public class WalkwayTravelTracker {
                 if (info.lastY < info.startY)
                     info.startY = info.lastY;
                 if (info.lastY - info.startY >= 100) {
-                    EscalatedTriggers.ESCALATOR_100.tryAwardingTo(player);
+                    if (player instanceof ServerPlayer serverPlayer)
+            EscalatedTriggers.ESCALATOR_100.trigger(serverPlayer);
                     if (player.level().dimension() == Level.NETHER)
-                        EscalatedTriggers.ESCALATOR_100_NETHER.tryAwardingTo(player);
+                        if (player instanceof ServerPlayer serverPlayer)
+            EscalatedTriggers.ESCALATOR_100_NETHER.trigger(serverPlayer);
                     iter.remove();
                 }
             } else {

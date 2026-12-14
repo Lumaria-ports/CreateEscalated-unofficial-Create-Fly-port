@@ -1,8 +1,8 @@
 package rbasamoyai.escalated.walkways;
 
-import com.simibubi.create.AllSoundEvents;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
-import com.tterrag.registrate.util.nullness.NonNullSupplier;
+import com.zurrtum.create.AllSoundEvents;
+import com.zurrtum.create.content.kinetics.base.KineticBlockEntity;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 
 public class WalkwayTerminalBlock extends AbstractWalkwayBlock {
 
-    public WalkwayTerminalBlock(Properties properties, NonNullSupplier<WalkwaySet> walkwaySetSupplier) {
+    public WalkwayTerminalBlock(Properties properties, Supplier<WalkwaySet> walkwaySetSupplier) {
         super(properties, walkwaySetSupplier);
         this.registerDefaultState(this.getStateDefinition().any().setValue(CAPS_SHAFT, WalkwayCaps.NONE));
     }
@@ -65,7 +65,7 @@ public class WalkwayTerminalBlock extends AbstractWalkwayBlock {
 
         BlockState setState = level.getBlockState(context.getClickedPos());
         if (setState != state) {
-            AllSoundEvents.WRENCH_REMOVE.playOnServer(level, context.getClickedPos(), 1, level.random.nextFloat() * .5f + .5f);
+            AllSoundEvents.WRENCH_REMOVE.playOnServer(level, context.getClickedPos(), 1, level.getRandom().nextFloat() * .5f + .5f);
             return InteractionResult.SUCCESS;
         } else {
             return InteractionResult.PASS;

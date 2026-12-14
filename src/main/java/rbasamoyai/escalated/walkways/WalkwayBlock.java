@@ -30,7 +30,7 @@ public interface WalkwayBlock {
     default boolean movesEntities(BlockState state) { return true; }
 
     static void initWalkway(Level level, BlockPos pos) {
-        if (level.isClientSide || level instanceof ServerLevel slevel && slevel.getChunkSource().getGenerator() instanceof DebugLevelSource)
+        if (level.isClientSide() || level instanceof ServerLevel slevel && slevel.getChunkSource().getGenerator() instanceof DebugLevelSource)
             return;
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof WalkwayBlock))

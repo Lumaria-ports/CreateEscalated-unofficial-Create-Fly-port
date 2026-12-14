@@ -1,7 +1,7 @@
 package rbasamoyai.escalated.walkways;
 
-import com.simibubi.create.content.kinetics.base.KineticBlock;
-import com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
+import com.zurrtum.create.content.kinetics.base.KineticBlock;
+import com.zurrtum.create.content.kinetics.simpleRelays.ShaftBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction.Axis;
@@ -15,7 +15,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 import rbasamoyai.escalated.index.EscalatedDataComponents;
 
 import java.util.ArrayList;
@@ -35,7 +34,7 @@ public class WalkwayConnectorHandler {
 
 		if (player == null || level == null)
 			return;
-		if (Minecraft.getInstance().screen != null)
+		if (Minecraft.getInstance().gui.screen() != null)
 			return;
 
 		for (InteractionHand hand : InteractionHand.values()) {
@@ -60,7 +59,7 @@ public class WalkwayConnectorHandler {
 			HitResult rayTrace = Minecraft.getInstance().hitResult;
 			if (rayTrace == null || !(rayTrace instanceof BlockHitResult)) {
 				if (RANDOM.nextInt(50) == 0) {
-					level.addParticle(new DustParticleOptions(new Vector3f(.3f, .9f, .5f), 1),
+					level.addParticle(new DustParticleOptions(0x4CE57F, 1),
 						firstPos.getX() + .5f + randomOffset(.25f), firstPos.getY() + .5f + randomOffset(.25f),
 						firstPos.getZ() + .5f + randomOffset(.25f), 0, 0, 0);
 				}
@@ -115,7 +114,7 @@ public class WalkwayConnectorHandler {
 			for (float f = 0; f < length; f += .0625f) {
 				Vec3 position = start.add(step.scale(f));
 				if (RANDOM.nextInt(10) == 0) {
-					level.addParticle(new DustParticleOptions(new Vector3f(canConnect ? .3f : .9f, canConnect ? .9f : .3f, .5f), 1),
+					level.addParticle(new DustParticleOptions(canConnect ? 0x4CE57F : 0xE54C7F, 1),
 							position.x + .5f, position.y + .5f, position.z + .5f, 0, 0, 0);
 				}
 			}

@@ -1,14 +1,14 @@
 package rbasamoyai.escalated.handrails;
 
-import com.simibubi.create.foundation.block.IBE;
-import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
-import net.createmod.catnip.data.Iterate;
+import com.zurrtum.create.foundation.block.IBE;
+import com.zurrtum.create.foundation.block.ProperWaterloggedBlock;
+import com.zurrtum.create.catnip.data.Iterate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -46,52 +46,11 @@ public abstract class AbstractHandrailBlock extends HorizontalDirectionalBlock i
         builder.add(FACING, SIDE, WATERLOGGED);
     }
 
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        int width = 1;
-        boolean propagateBreak = true;
-        if (level.getBlockEntity(pos) instanceof HandrailBlockEntity handrailBE) {
-            width = handrailBE.width;
-            propagateBreak = handrailBE.propagateBreak;
-        }
-
-        super.onRemove(state, level, pos, newState, isMoving);
-
-        if (level.isClientSide || !propagateBreak || state.getBlock() == newState.getBlock() || isMoving)
-            return;
-
-        // Forwards and backwards
-        for (boolean forward : Iterate.trueAndFalse) {
-            BlockPos otherPos = nextSegmentPosition(state, pos, forward);
-            if (otherPos == null)
-                continue;
-            BlockState otherState = level.getBlockState(otherPos);
-            if (!(otherState.getBlock() instanceof AbstractHandrailBlock))
-                continue;
-            if (level.getBlockEntity(otherPos) instanceof HandrailBlockEntity handrailBE)
-                handrailBE.width = width; // Propagate this width for blocked breaking
-            level.setBlock(otherPos, ProperWaterloggedBlock.withWater(level, Blocks.AIR.defaultBlockState(), otherPos), 3);
-            level.levelEvent(2001, otherPos, Block.getId(otherState));
-        }
-
-        // Destroy other side if present
-        Side side = state.getValue(SIDE);
-        if (side != Side.BOTH && width > 1) { // width check used for handrail relocation or mirror deletion
-            Direction dir = state.getValue(FACING);
-            Direction checkDir = side == Side.LEFT ? dir.getClockWise() : dir.getCounterClockWise();
-            BlockPos otherPos = pos.relative(checkDir, width - 1);
-            if (level.getBlockEntity(otherPos) instanceof HandrailBlockEntity handrailBE)
-                handrailBE.width = 0; // Make sure this code doesn't check on the other side
-            level.setBlock(otherPos, ProperWaterloggedBlock.withWater(level, Blocks.AIR.defaultBlockState(), otherPos), 3);
-            level.levelEvent(2001, otherPos, Block.getId(level.getBlockState(otherPos)));
-        }
-    }
-
     public abstract BlockState getStateForSlope(Level level, BlockPos basePos, BlockState base, BlockPos placePos,
                                                 Direction facing, WalkwaySlope slope, Side side);
 
     @Override public Class<HandrailBlockEntity> getBlockEntityClass() { return HandrailBlockEntity.class; }
-    @Override public BlockEntityType<? extends HandrailBlockEntity> getBlockEntityType() { return EscalatedBlockEntities.HANDRAIL.get(); }
+    @Override public BlockEntityType<? extends HandrailBlockEntity> getBlockEntityType() { return EscalatedBlockEntities.HANDRAIL; }
 
     public abstract WalkwaySlope getHandrailSlope(BlockState state);
     public abstract boolean isEndHandrail(BlockState state);
@@ -99,28 +58,28 @@ public abstract class AbstractHandrailBlock extends HorizontalDirectionalBlock i
     @Override public FluidState getFluidState(BlockState blockState) { return this.fluidState(blockState); }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (player.isShiftKeyDown() || !player.mayBuild())
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
 
         boolean isDye = WalkwayHelper.isDye(stack);
         boolean hasWater = WalkwayHelper.hasWater(level, stack);
 
         if (isDye || hasWater)
             return onBlockEntityUseItemOn(level, pos, be -> be.setHandrailColor(WalkwayHelper.getDyeColorFromItem(stack))
-                    ? ItemInteractionResult.SUCCESS : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION);
+                    ? InteractionResult.SUCCESS : InteractionResult.TRY_WITH_EMPTY_HAND);
 
         boolean isGlass = stack.is(Blocks.GLASS.asItem());
         if (isGlass && this.canConvertToGlassHandrail()) {
             this.convertToGlass(state, level, pos);
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
 
         return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
     }
 
     protected void convertToGlass(BlockState state, Level level, BlockPos pos) {
-        if (level.isClientSide)
+        if (level.isClientSide())
             return;
         int MAX_ITER = 1100;
 

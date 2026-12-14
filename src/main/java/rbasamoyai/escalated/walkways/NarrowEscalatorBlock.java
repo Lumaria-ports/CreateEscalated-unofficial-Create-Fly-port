@@ -1,6 +1,6 @@
 package rbasamoyai.escalated.walkways;
 
-import com.tterrag.registrate.util.nullness.NonNullSupplier;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -16,7 +16,7 @@ import rbasamoyai.escalated.index.EscalatedShapes;
 
 public class NarrowEscalatorBlock extends AbstractWalkwayBlock {
 
-    public NarrowEscalatorBlock(Properties properties, NonNullSupplier<WalkwaySet> walkwaySetSupplier) {
+    public NarrowEscalatorBlock(Properties properties, Supplier<WalkwaySet> walkwaySetSupplier) {
         super(properties, walkwaySetSupplier);
         this.registerDefaultState(this.getStateDefinition().any().setValue(SLOPE, WalkwaySlope.HORIZONTAL));
     }

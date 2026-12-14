@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "escalated",
+  "version": "${version}",
+  "name": "Create: Escalated (unofficial Create Fly port)",
+  "description": "Functional, aesthetic, rotation-powered escalators and walkways for Create. Unofficial 26.3 Fabric port, made with AI.",
+  "authors": ["rbasamoyai"],
+  "contributors": ["LopyLuna (icon)"],
+  "contact": {
+    "sources": "https://github.com/Lumaria-ports/CreateEscalated-unofficial-Create-Fly-port",
+    "homepage": "https://github.com/Create-In-Locomotion/Create-Escalated"
+  },
+  "license": "MIT",
+  "icon": "icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["rbasamoyai.escalated.CreateEscalated"],
+    "client": ["rbasamoyai.escalated.client.EscalatedClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": ">=26.3- <26.4-",
+    "fabric-api": "*",
+    "create": ">=6.0.9-3 <6.1.0"
+  }
+}

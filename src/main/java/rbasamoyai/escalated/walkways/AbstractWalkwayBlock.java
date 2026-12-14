@@ -1,19 +1,23 @@
 package rbasamoyai.escalated.walkways;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.equipment.armor.DivingBootsItem;
-import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
-import com.simibubi.create.foundation.block.IBE;
-import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
-import com.tterrag.registrate.util.nullness.NonNullSupplier;
-import net.createmod.catnip.data.Iterate;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.server.level.ServerPlayer;
+import com.zurrtum.create.AllBlocks;
+import com.zurrtum.create.content.equipment.armor.DivingBootsItem;
+import com.zurrtum.create.content.kinetics.base.HorizontalKineticBlock;
+import com.zurrtum.create.content.kinetics.base.KineticBlockEntity;
+import com.zurrtum.create.foundation.block.IBE;
+import com.zurrtum.create.foundation.block.ProperWaterloggedBlock;
+import java.util.function.Supplier;
+import com.zurrtum.create.catnip.data.Iterate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -26,8 +30,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions;
-import rbasamoyai.escalated.config.EscalatedConfigs;
+import rbasamoyai.escalated.config.EscalatedConfig;
 import rbasamoyai.escalated.handrails.AbstractHandrailBlock;
 import rbasamoyai.escalated.handrails.HandrailBlockEntity;
 import rbasamoyai.escalated.index.EscalatedBlockEntities;
@@ -39,17 +42,12 @@ import java.util.function.Consumer;
 
 public abstract class AbstractWalkwayBlock extends HorizontalKineticBlock implements IBE<WalkwayBlockEntity>, WalkwayBlock {
 
-    private final NonNullSupplier<WalkwaySet> walkwaySetSupplier;
+    private final Supplier<WalkwaySet> walkwaySetSupplier;
     private WalkwaySet walkwaySet = null;
 
-    protected AbstractWalkwayBlock(Properties properties, NonNullSupplier<WalkwaySet> walkwaySetSupplier) {
+    protected AbstractWalkwayBlock(Properties properties, Supplier<WalkwaySet> walkwaySetSupplier) {
         super(properties);
         this.walkwaySetSupplier = walkwaySetSupplier;
-    }
-
-    @Override
-    public void initializeClient(Consumer<IClientBlockExtensions> consumer) {
-        consumer.accept(new WalkwayRenderProperties());
     }
 
     @Override public Direction getFacing(BlockState state) { return state.getValue(HORIZONTAL_FACING); }
@@ -57,10 +55,10 @@ public abstract class AbstractWalkwayBlock extends HorizontalKineticBlock implem
     @Override public Direction.Axis getRotationAxis(BlockState state) { return state.getValue(HORIZONTAL_FACING).getClockWise().getAxis(); }
 
     @Override public Class<WalkwayBlockEntity> getBlockEntityClass() { return WalkwayBlockEntity.class; }
-    @Override public BlockEntityType<? extends WalkwayBlockEntity> getBlockEntityType() { return EscalatedBlockEntities.WALKWAY.get(); }
+    @Override public BlockEntityType<? extends WalkwayBlockEntity> getBlockEntityType() { return EscalatedBlockEntities.WALKWAY; }
 
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean intersects) {
         this.transportEntity(level, pos, state, entity);
     }
 
@@ -74,7 +72,7 @@ public abstract class AbstractWalkwayBlock extends HorizontalKineticBlock implem
     protected void transportEntity(Level level, BlockPos pos, BlockState state, Entity entity) {
         if (entity instanceof Player player && (player.isShiftKeyDown() || player.getAbilities().flying))
             return;
-        if (EscalatedConfigs.SERVER.divingBootsPreventWalkwayMotion.get() && DivingBootsItem.isWornBy(entity))
+        if (EscalatedConfig.divingBootsPreventWalkwayMotion && DivingBootsItem.isWornBy(entity))
             return;
         WalkwayBlockEntity walkway = WalkwayHelper.getSegmentBE(level, pos);
         if (walkway == null)
@@ -94,15 +92,16 @@ public abstract class AbstractWalkwayBlock extends HorizontalKineticBlock implem
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
+        BlockState newState = level.getBlockState(pos);
         Direction facing = this.getFacing(state);
         Direction left = facing.getCounterClockWise();
         boolean connectedLeft = this.connectedToWalkwayOnSide(level, state, pos, left);
         boolean connectedRight = this.connectedToWalkwayOnSide(level, state, pos, left.getOpposite());
 
-        super.onRemove(state, level, pos, newState, isMoving);
+        super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
 
-        if (level.isClientSide || state.getBlock() == newState.getBlock() || this.getWalkwaySet().blockInSet(newState) || isMoving)
+        if (level.isClientSide() || state.getBlock() == newState.getBlock() || this.getWalkwaySet().blockInSet(newState) || isMoving)
             return;
 
         WalkwayBlock walkwayBlock = this;
@@ -130,7 +129,6 @@ public abstract class AbstractWalkwayBlock extends HorizontalKineticBlock implem
             if (level.getBlockEntity(sidePos) instanceof WalkwayBlockEntity sideWalkwayBE) {
                 sideWalkwayBE.applyColor(color);
                 sideWalkwayBE.setVisualProgress(visualProgress);
-                sideWalkwayBE.resetClientRender = true;
                 sideWalkwayBE.notifyUpdate();
             }
         }
@@ -148,7 +146,7 @@ public abstract class AbstractWalkwayBlock extends HorizontalKineticBlock implem
 
             boolean hasPulley = walkwayBlock.hasWalkwayShaft(currentState);
             level.removeBlockEntity(currentPos);
-            BlockState shaftState = AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, this.getRotationAxis(currentState));
+            BlockState shaftState = AllBlocks.SHAFT.defaultBlockState().setValue(BlockStateProperties.AXIS, this.getRotationAxis(currentState));
             level.setBlock(currentPos, ProperWaterloggedBlock.withWater(level, hasPulley ? shaftState : Blocks.AIR.defaultBlockState(), currentPos), 3);
             level.levelEvent(2001, currentPos, Block.getId(currentState));
         }
@@ -325,28 +323,28 @@ public abstract class AbstractWalkwayBlock extends HorizontalKineticBlock implem
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
         List<ItemStack> drops = super.getDrops(state, builder);
         if (this.hasWalkwayShaft(state))
-            drops.addAll(AllBlocks.SHAFT.getDefaultState().getDrops(builder));
+            drops.addAll(AllBlocks.SHAFT.defaultBlockState().getDrops(builder));
         return drops;
     }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (player.isShiftKeyDown() || !player.mayBuild())
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
 
         boolean isDye = WalkwayHelper.isDye(stack);
         boolean hasWater = WalkwayHelper.hasWater(level, stack);
 
         if (isDye || hasWater)
             return onBlockEntityUseItemOn(level, pos, be -> be.applyColor(WalkwayHelper.getDyeColorFromItem(stack))
-                    ? ItemInteractionResult.SUCCESS : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION);
+                    ? InteractionResult.SUCCESS : InteractionResult.TRY_WITH_EMPTY_HAND);
 
         boolean isBelt = WalkwayHelper.isHandrail(stack);
         if (isBelt)
-            return placeHandrail(level, state, pos, player, stack) ? ItemInteractionResult.SUCCESS : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return placeHandrail(level, state, pos, player, stack) ? InteractionResult.SUCCESS : InteractionResult.TRY_WITH_EMPTY_HAND;
 
         return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
     }
@@ -397,7 +395,8 @@ public abstract class AbstractWalkwayBlock extends HorizontalKineticBlock implem
                 level.setBlock(abovePos, placeState, 3);
             }
             level.playSound(null, pos.above(), SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.5F, 1F);
-            EscalatedTriggers.HANDRAIL.tryAwardingTo(player);
+            if (player instanceof ServerPlayer serverPlayer)
+            EscalatedTriggers.HANDRAIL.trigger(serverPlayer);
             return true;
         } else {
             // Place wide
@@ -477,7 +476,8 @@ public abstract class AbstractWalkwayBlock extends HorizontalKineticBlock implem
                     handrailBE.width = width;
             }
             level.playSound(null, pos.above(), SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.5F, 1F);
-            EscalatedTriggers.HANDRAIL.tryAwardingTo(player);
+            if (player instanceof ServerPlayer serverPlayer)
+            EscalatedTriggers.HANDRAIL.trigger(serverPlayer);
             return true;
         }
     }

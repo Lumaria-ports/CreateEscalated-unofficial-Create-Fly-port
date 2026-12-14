@@ -1,6 +1,6 @@
 package rbasamoyai.escalated.index;
 
-import dev.engine_room.flywheel.lib.model.baked.PartialModel;
+import com.zurrtum.create.client.flywheel.lib.model.baked.PartialModel;
 import net.minecraft.world.item.DyeColor;
 import rbasamoyai.escalated.CreateEscalated;
 

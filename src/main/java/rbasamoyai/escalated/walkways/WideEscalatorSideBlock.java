@@ -1,6 +1,6 @@
 package rbasamoyai.escalated.walkways;
 
-import com.tterrag.registrate.util.nullness.NonNullSupplier;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -17,7 +17,7 @@ public class WideEscalatorSideBlock extends NarrowEscalatorBlock {
 
     public static final BooleanProperty LEFT = WideWalkwaySideBlock.LEFT;
     
-    public WideEscalatorSideBlock(Properties properties, NonNullSupplier<WalkwaySet> walkwaySetSupplier) {
+    public WideEscalatorSideBlock(Properties properties, Supplier<WalkwaySet> walkwaySetSupplier) {
         super(properties, walkwaySetSupplier);
     }
 

@@ -1,13 +1,14 @@
 package rbasamoyai.escalated.index;
 
+import com.zurrtum.create.foundation.advancement.CreateTrigger;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import rbasamoyai.escalated.CreateEscalated;
-import rbasamoyai.escalated.advancements.SimpleEscalatedTrigger;
 
 public class EscalatedTriggers {
 
-    public static final SimpleEscalatedTrigger
+    public static final CreateTrigger
         WALKWAY = add("walkway_builtin"),
         HANDRAIL = add("handrail_builtin"),
         ESCALATOR_100 = add("escalator_100_builtin"),
@@ -15,10 +16,9 @@ public class EscalatedTriggers {
 
     public static void register() {}
 
-    private static SimpleEscalatedTrigger add(String id) {
-        SimpleEscalatedTrigger trigger = new SimpleEscalatedTrigger(id);
-        Registry.register(BuiltInRegistries.TRIGGER_TYPES, CreateEscalated.resource(id), trigger);
-        return trigger;
+    private static CreateTrigger add(String path) {
+        Identifier id = CreateEscalated.resource(path);
+        return Registry.register(BuiltInRegistries.TRIGGER_TYPES, id, new CreateTrigger(id));
     }
 
 }

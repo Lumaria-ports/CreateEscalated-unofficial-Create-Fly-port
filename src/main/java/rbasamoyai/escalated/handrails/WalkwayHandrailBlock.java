@@ -1,7 +1,6 @@
 package rbasamoyai.escalated.handrails;
 
-import com.mojang.serialization.MapCodec;
-import com.simibubi.create.foundation.utility.BlockHelper;
+import com.zurrtum.create.foundation.utility.BlockHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
@@ -19,23 +18,14 @@ import rbasamoyai.escalated.index.EscalatedShapes;
 import rbasamoyai.escalated.walkways.WalkwayBlock;
 import rbasamoyai.escalated.walkways.WalkwaySlope;
 
-import javax.annotation.Nonnull;
 import java.util.Locale;
 
 public class WalkwayHandrailBlock extends AbstractHandrailBlock {
-
-    public static final MapCodec<WalkwayHandrailBlock> CODEC = simpleCodec(WalkwayHandrailBlock::new);
-
     public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
 
     public WalkwayHandrailBlock(Properties properties) {
         super(properties);
     }
-
-    @Override
-    @Nonnull
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
-
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
@@ -59,11 +49,11 @@ public class WalkwayHandrailBlock extends AbstractHandrailBlock {
 
     @Override public boolean isEndHandrail(BlockState state) { return state.getValue(PART) == Part.END; }
 
-    @Override protected boolean canConvertToGlassHandrail() { return this != EscalatedBlocks.GLASS_WALKWAY_HANDRAIL.get(); }
+    @Override protected boolean canConvertToGlassHandrail() { return this != EscalatedBlocks.GLASS_WALKWAY_HANDRAIL; }
 
     @Override
     protected BlockState getGlassHandrail(BlockState state) {
-        return BlockHelper.copyProperties(state, EscalatedBlocks.GLASS_WALKWAY_HANDRAIL.getDefaultState());
+        return BlockHelper.copyProperties(state, EscalatedBlocks.GLASS_WALKWAY_HANDRAIL.defaultBlockState());
     }
 
     @Override

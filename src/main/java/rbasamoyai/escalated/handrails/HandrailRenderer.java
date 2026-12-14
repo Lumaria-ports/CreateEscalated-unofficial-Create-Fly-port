@@ -1,68 +1,75 @@
 package rbasamoyai.escalated.handrails;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
-import dev.engine_room.flywheel.api.visualization.VisualizationManager;
-import dev.engine_room.flywheel.lib.model.baked.PartialModel;
-import net.createmod.catnip.render.CachedBuffers;
-import net.createmod.catnip.render.SpriteShiftEntry;
-import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import com.zurrtum.create.client.catnip.render.CachedBuffers;
+import com.zurrtum.create.client.catnip.render.SpriteShiftEntry;
+import com.zurrtum.create.client.catnip.render.SuperByteBufferRenderState;
+import com.zurrtum.create.client.flywheel.lib.model.baked.PartialModel;
+import com.zurrtum.create.client.foundation.blockEntity.renderer.SmartBlockEntityRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import rbasamoyai.escalated.index.EscalatedBlockPartials;
 import rbasamoyai.escalated.index.EscalatedSpriteShiftEntries;
 import rbasamoyai.escalated.walkways.WalkwaySlope;
 
-import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 
-public class HandrailRenderer extends SafeBlockEntityRenderer<HandrailBlockEntity> {
+public class HandrailRenderer implements BlockEntityRenderer<HandrailBlockEntity, HandrailRenderer.HandrailRenderState> {
 
     public HandrailRenderer(BlockEntityRendererProvider.Context context) {}
 
     @Override
-    protected void renderSafe(HandrailBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource bufferSource, int light, int overlay) {
-        if (VisualizationManager.supportsVisualization(be.getLevel())) return;
-        BlockState state = be.getBlockState();
-        if (!(state.getBlock() instanceof AbstractHandrailBlock handrailBlock))
-            return;
-        VertexConsumer vcons = bufferSource.getBuffer(RenderType.solid());
+    public HandrailRenderState createRenderState() {
+        return new HandrailRenderState();
+    }
 
-        WalkwaySlope slope = handrailBlock.getHandrailSlope(state);
-        boolean end = handrailBlock.isEndHandrail(state);
-        AbstractHandrailBlock.Side side = state.getValue(AbstractHandrailBlock.SIDE);
-        Direction facing = state.getValue(AbstractHandrailBlock.FACING);
-        DyeColor handrailColor = be.getHandrailColor();
+    @Override
+    public void extractRenderState(HandrailBlockEntity be, HandrailRenderState state, float tickProgress, Vec3 cameraPos,
+                                   ModelFeatureRenderer.@Nullable CrumblingOverlay crumblingOverlay) {
+        SmartBlockEntityRenderer.extractBase(be.getLevel(), be, state, crumblingOverlay);
+        state.parts.clear();
+        BlockState blockState = be.getBlockState();
+        if (!(blockState.getBlock() instanceof AbstractHandrailBlock handrailBlock))
+            return;
+
+        WalkwaySlope slope = handrailBlock.getHandrailSlope(blockState);
+        boolean end = handrailBlock.isEndHandrail(blockState);
+        AbstractHandrailBlock.Side side = blockState.getValue(AbstractHandrailBlock.SIDE);
+        Direction facing = blockState.getValue(AbstractHandrailBlock.FACING);
 
         PartialModel model = getHandrailModel(slope, end);
-        SuperByteBuffer buf = CachedBuffers.partialFacing(model, state, facing.getOpposite());
-        SpriteShiftEntry spriteShift = getSpriteShift(handrailColor);
+        SpriteShiftEntry spriteShift = getSpriteShift(be.getHandrailColor());
+        float scroll = getScrollOffset(be, tickProgress, facing, spriteShift.getTarget().getV0(), spriteShift.getTarget().getV1());
 
-        float scroll = getScrollOffset(be, partialTicks, facing, spriteShift.getTarget().getV0(), spriteShift.getTarget().getV1());
+        if (side == AbstractHandrailBlock.Side.LEFT || side == AbstractHandrailBlock.Side.BOTH)
+            state.parts.add(part(model, blockState, facing, facing.getCounterClockWise(), spriteShift, scroll, state));
+        if (side == AbstractHandrailBlock.Side.RIGHT || side == AbstractHandrailBlock.Side.BOTH)
+            state.parts.add(part(model, blockState, facing, facing.getClockWise(), spriteShift, scroll, state));
+    }
 
-        // Render based on sides, applying appropriate transforms
-        if (side == AbstractHandrailBlock.Side.LEFT || side == AbstractHandrailBlock.Side.BOTH) {
-            ms.pushPose();
-            Direction left = facing.getCounterClockWise();
-            ms.translate(left.getStepX() * 7 / 16f, 0, left.getStepZ() * 7 / 16f);
-            buf.light(light)
-                    .shiftUVScrolling(spriteShift, scroll)
-                    .renderInto(ms, vcons);
-            ms.popPose();
-        }
-        if (side == AbstractHandrailBlock.Side.RIGHT || side == AbstractHandrailBlock.Side.BOTH) {
-            ms.pushPose();
-            Direction right = facing.getClockWise();
-            ms.translate(right.getStepX() * 7 / 16f, 0, right.getStepZ() * 7 / 16f);
-            buf.light(light)
-                    .shiftUVScrolling(spriteShift, scroll)
-                    .renderInto(ms, vcons);
-            ms.popPose();
-        }
+    private static SuperByteBufferRenderState part(PartialModel model, BlockState blockState, Direction facing, Direction offset,
+                                                   SpriteShiftEntry spriteShift, float scroll, HandrailRenderState state) {
+        return CachedBuffers.partialFacing(model, blockState, facing.getOpposite())
+                .translate(offset.getStepX() * 7 / 16f, 0, offset.getStepZ() * 7 / 16f)
+                .shiftUVScrolling(spriteShift, scroll)
+                .light(state.lightCoords)
+                .extractRenderState();
+    }
+
+    @Override
+    public void submit(HandrailRenderState state, PoseStack matrices, SubmitNodeCollector queue, CameraRenderState cameraState) {
+        for (SuperByteBufferRenderState part : state.parts)
+            part.submit(matrices, queue);
     }
 
     public static PartialModel getHandrailModel(WalkwaySlope slope, boolean end) {
@@ -87,6 +94,10 @@ public class HandrailRenderer extends SafeBlockEntityRenderer<HandrailBlockEntit
             stepOffset *= -1;
         stepOffset += 1;
         return (v1 - v0) * stepOffset / 3f;
+    }
+
+    public static class HandrailRenderState extends BlockEntityRenderState {
+        public final List<SuperByteBufferRenderState> parts = new ArrayList<>();
     }
 
 }

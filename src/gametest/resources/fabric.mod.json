@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "id": "escalatedtest",
+  "version": "1",
+  "entrypoints": { "fabric-gametest": ["rbasamoyai.escalated.test.EscalatedTests"],
+    "fabric-client-gametest": ["rbasamoyai.escalated.test.EscalatedClientTest"] }
+}

@@ -1,15 +1,15 @@
 package rbasamoyai.escalated.ponder;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.AllItems;
-import com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
-import com.simibubi.create.foundation.utility.BlockHelper;
-import net.createmod.catnip.math.Pointing;
-import net.createmod.ponder.api.PonderPalette;
-import net.createmod.ponder.api.element.ElementLink;
-import net.createmod.ponder.api.element.WorldSectionElement;
-import net.createmod.ponder.api.scene.SceneBuilder;
-import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import com.zurrtum.create.AllBlocks;
+import com.zurrtum.create.AllItems;
+import com.zurrtum.create.content.kinetics.simpleRelays.ShaftBlock;
+import com.zurrtum.create.foundation.utility.BlockHelper;
+import com.zurrtum.create.catnip.math.Pointing;
+import com.zurrtum.create.client.ponder.api.PonderPalette;
+import com.zurrtum.create.client.ponder.api.element.ElementLink;
+import com.zurrtum.create.client.ponder.api.element.WorldSectionElement;
+import com.zurrtum.create.client.ponder.api.scene.SceneBuilder;
+import com.zurrtum.create.client.ponder.api.scene.SceneBuildingUtil;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -40,11 +40,11 @@ public class WalkwayPonders {
                 .text("Right-Click two shafts with a walkway steps item to create a walkway.");
         scene.idle(30);
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(6, 1, 1), Direction.WEST), Pointing.LEFT, 30)
-                .withItem(EscalatedItems.METAL_WALKWAY_STEPS.asStack()).rightClick();
+                .withItem(new ItemStack(EscalatedItems.METAL_WALKWAY_STEPS)).rightClick();
         scene.idle(30);
         Object selectionSlot = new Object();
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(6, 1, 7), Direction.WEST), Pointing.LEFT, 30)
-                .withItem(EscalatedItems.METAL_WALKWAY_STEPS.asStack()).rightClick();
+                .withItem(new ItemStack(EscalatedItems.METAL_WALKWAY_STEPS)).rightClick();
         scene.idle(15);
         scene.overlay().showOutline(PonderPalette.GREEN, selectionSlot, util.select().fromTo(6, 1, 1, 6, 1, 7), 30);
         scene.idle(15);
@@ -59,7 +59,7 @@ public class WalkwayPonders {
         scene.idle(30);
         scene.overlay().showOutline(PonderPalette.RED, selectionSlot, util.select().fromTo(6, 1, 1, 6, 1, 7), 50);
         scene.overlay().showControls(util.vector().topOf(6, 1, 4), Pointing.DOWN, 50)
-                .withItem(EscalatedItems.METAL_WALKWAY_STEPS.asStack()).rightClick().whileSneaking();
+                .withItem(new ItemStack(EscalatedItems.METAL_WALKWAY_STEPS)).rightClick().whileSneaking();
         scene.idle(70);
 
         scene.overlay().showText(120)
@@ -71,10 +71,10 @@ public class WalkwayPonders {
         scene.world().moveSection(escalatorShafts, util.vector().of(1, 0, 0), 0);
         scene.idle(30);
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(2, 1, 1), Direction.EAST), Pointing.RIGHT, 30)
-                .withItem(EscalatedItems.METAL_WALKWAY_STEPS.asStack()).rightClick();
+                .withItem(new ItemStack(EscalatedItems.METAL_WALKWAY_STEPS)).rightClick();
         scene.idle(30);
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(2, 4, 7), Direction.EAST), Pointing.RIGHT, 30)
-                .withItem(EscalatedItems.METAL_WALKWAY_STEPS.asStack()).rightClick();
+                .withItem(new ItemStack(EscalatedItems.METAL_WALKWAY_STEPS)).rightClick();
         scene.idle(15);
         scene.overlay().showOutline(PonderPalette.GREEN, selectionSlot, util.select().fromTo(2, 1, 1, 2, 4, 7), 50);
         scene.idle(15);
@@ -121,7 +121,7 @@ public class WalkwayPonders {
         scene.idle(30);
         scene.overlay().showOutline(PonderPalette.GREEN, new Object(), util.select().position(2, 1, 2), 50);
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(2, 1, 2), Direction.NORTH), Pointing.RIGHT, 50)
-                .withItem(AllBlocks.SHAFT.asStack()).rightClick();
+                .withItem(new ItemStack(AllItems.SHAFT)).rightClick();
         scene.idle(40);
         scene.world().modifyBlock(util.grid().at(2, 1, 2), s -> s.setValue(NarrowWalkwayBlock.CAPS, WalkwayCaps.NONE), false);
         scene.idle(40);
@@ -131,7 +131,7 @@ public class WalkwayPonders {
                 .text("Once added, the walkway block side can be wrenched to block off rotational input from that side.");
         scene.idle(30);
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(2, 1, 2), Direction.NORTH), Pointing.RIGHT, 50)
-                .rightClick().withItem(AllItems.WRENCH.asStack());
+                .rightClick().withItem(new ItemStack(AllItems.WRENCH));
         scene.idle(40);
         scene.world().modifyBlock(util.grid().at(2, 1, 2), s -> s.setValue(NarrowWalkwayBlock.CAPS, WalkwayCaps.RIGHT), false);
         scene.idle(40);
@@ -140,7 +140,7 @@ public class WalkwayPonders {
                 .colored(PonderPalette.BLUE);
         scene.idle(30);
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(4, 1, 2), Direction.NORTH), Pointing.RIGHT, 50)
-                .rightClick().withItem(AllItems.WRENCH.asStack());
+                .rightClick().withItem(new ItemStack(AllItems.WRENCH));
         scene.idle(40);
         scene.world().modifyBlock(util.grid().at(4, 1, 2), s -> s.setValue(NarrowWalkwayBlock.CAPS_SHAFT, WalkwayCaps.RIGHT), false);
         scene.idle(40);
@@ -149,7 +149,7 @@ public class WalkwayPonders {
                 .attachKeyFrame()
                 .text("To remove the shaft, wrench the block while Sneaking.");
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(2, 1, 2), Direction.NORTH), Pointing.RIGHT, 50)
-                .whileSneaking().rightClick().withItem(AllItems.WRENCH.asStack());
+                .whileSneaking().rightClick().withItem(new ItemStack(AllItems.WRENCH));
         scene.idle(40);
         scene.world().modifyBlock(util.grid().at(2, 1, 2), s -> s.setValue(NarrowWalkwayBlock.CAPS, WalkwayCaps.NO_SHAFT), false);
         scene.idle(55);
@@ -174,10 +174,10 @@ public class WalkwayPonders {
                 .text("Walkway and escalator steps can be dyed by Right-Clicking them with a dye item.");
         scene.idle(30);
         scene.overlay().showControls(util.vector().topOf(2, 1, 2), Pointing.DOWN, 50)
-                .withItem(new ItemStack(Items.YELLOW_DYE)).rightClick();
+                .withItem(new ItemStack(Items.DYE.yellow())).rightClick();
         scene.idle(40);
         scene.world().modifyBlockEntityNBT(util.select().fromTo(0, 1, 2, 4, 1, 2), WalkwayBlockEntity.class, tag -> {
-            tag.putString("Dye", "YELLOW");
+            tag.putString("Dye", "yellow");
         });
         scene.idle(40);
 
@@ -198,7 +198,7 @@ public class WalkwayPonders {
                 .text("Handrails can be added to the walkway by Right-Clicking the walkway with a belt item.");
         scene.idle(30);
         scene.overlay().showControls(util.vector().topOf(2, 1, 2), Pointing.DOWN, 50)
-                .withItem(AllItems.BELT_CONNECTOR.asStack()).rightClick();
+                .withItem(new ItemStack(AllItems.BELT_CONNECTOR)).rightClick();
         scene.idle(50);
         scene.world().showIndependentSectionImmediately(util.select().fromTo(0, 2, 2, 4, 2, 2));
         scene.idle(30);
@@ -212,10 +212,10 @@ public class WalkwayPonders {
                 .text("The handrails can also be dyed and cleaned just like the walkway.");
         scene.idle(30);
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(2, 2, 2), Direction.NORTH), Pointing.RIGHT, 50)
-                .withItem(new ItemStack(Items.RED_DYE)).rightClick();
+                .withItem(new ItemStack(Items.DYE.red())).rightClick();
         scene.idle(40);
         scene.world().modifyBlockEntityNBT(util.select().fromTo(0, 2, 2, 4, 2, 2), HandrailBlockEntity.class, tag -> {
-            tag.putString("Dye", "RED");
+            tag.putString("Dye", "red");
         });
         scene.idle(40);
 
@@ -227,7 +227,7 @@ public class WalkwayPonders {
                 .withItem(new ItemStack(Items.GLASS)).rightClick();
         scene.idle(40);
         scene.world().modifyBlocks(util.select().fromTo(0, 2, 2, 4, 2, 2), s -> BlockHelper.copyProperties(s,
-                EscalatedBlocks.GLASS_WALKWAY_HANDRAIL.getDefaultState()), false);
+                EscalatedBlocks.GLASS_WALKWAY_HANDRAIL.defaultBlockState()), false);
         scene.idle(40);
 
         scene.markAsFinished();
@@ -239,11 +239,11 @@ public class WalkwayPonders {
         scene.showBasePlate();
 
         scene.world().setBlocks(util.select().fromTo(1, 1, 3, 3, 1, 3), EscalatedBlocks.METAL_NARROW_WALKWAY
-                .getDefaultState().setValue(NarrowWalkwayBlock.HORIZONTAL_FACING, Direction.WEST), false);
+                .defaultBlockState().setValue(NarrowWalkwayBlock.HORIZONTAL_FACING, Direction.WEST), false);
         scene.world().modifyBlocks(util.select().fromTo(0, 2, 3, 4, 2, 3), s -> s.setValue(WalkwayHandrailBlock.SIDE, AbstractHandrailBlock.Side.BOTH), false);
         scene.world().setBlocks(util.select().fromTo(1, 1, 2, 3, 1, 2), Blocks.AIR.defaultBlockState(), false);
         scene.world().setBlocks(util.select().position(0, 1, 2).add(util.select().position(4, 1, 2)),
-                AllBlocks.SHAFT.getDefaultState().setValue(ShaftBlock.AXIS, Direction.Axis.Z), false);
+                AllBlocks.SHAFT.defaultBlockState().setValue(ShaftBlock.AXIS, Direction.Axis.Z), false);
         scene.world().showSection(util.select().fromTo(0, 1, 3, 4, 2, 3), Direction.UP);
         scene.idle(30);
         scene.world().showSection(util.select().fromTo(0, 1, 2, 4, 1, 2), Direction.DOWN);
@@ -253,10 +253,10 @@ public class WalkwayPonders {
                 .text("Walkways can be widened by connecting a walkway with an adjacent shaft.");
         scene.idle(30);
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(0, 1, 3), Direction.WEST), Pointing.LEFT, 30)
-                .withItem(EscalatedItems.METAL_WALKWAY_STEPS.asStack()).rightClick();
+                .withItem(new ItemStack(EscalatedItems.METAL_WALKWAY_STEPS)).rightClick();
         scene.idle(45);
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(0, 1, 2), Direction.WEST), Pointing.LEFT, 30)
-                .withItem(EscalatedItems.METAL_WALKWAY_STEPS.asStack()).rightClick();
+                .withItem(new ItemStack(EscalatedItems.METAL_WALKWAY_STEPS)).rightClick();
         scene.idle(15);
         scene.overlay().showOutline(PonderPalette.GREEN, new Object(), util.select().fromTo(0, 1, 2, 0, 1, 3), 50);
         scene.idle(15);

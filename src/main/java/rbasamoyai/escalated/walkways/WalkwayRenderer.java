@@ -1,85 +1,92 @@
 package rbasamoyai.escalated.walkways;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.simibubi.create.AllPartialModels;
-import com.simibubi.create.content.kinetics.base.KineticBlock;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
-import dev.engine_room.flywheel.api.visualization.VisualizationManager;
-import dev.engine_room.flywheel.lib.model.baked.PartialModel;
-import dev.engine_room.flywheel.lib.visualization.VisualizationHelper;
-import net.createmod.catnip.animation.AnimationTickHolder;
-import net.createmod.catnip.render.CachedBuffers;
-import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import com.zurrtum.create.client.AllPartialModels;
+import com.zurrtum.create.client.catnip.animation.AnimationTickHolder;
+import com.zurrtum.create.client.catnip.render.CachedBuffers;
+import com.zurrtum.create.client.catnip.render.SuperByteBufferRenderState;
+import com.zurrtum.create.client.content.kinetics.base.KineticBlockEntityRenderer;
+import com.zurrtum.create.client.flywheel.lib.model.baked.PartialModel;
+import com.zurrtum.create.content.kinetics.base.KineticBlock;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 import rbasamoyai.escalated.index.EscalatedBlockPartials;
 import rbasamoyai.escalated.index.EscalatedBlocks;
 
-public class WalkwayRenderer extends KineticBlockEntityRenderer<WalkwayBlockEntity> {
+import java.util.ArrayList;
+import java.util.List;
+
+/** Draws the shafts and moving steps. There is no Flywheel visual in this port, so this always renders. */
+public class WalkwayRenderer extends KineticBlockEntityRenderer<WalkwayBlockEntity, WalkwayRenderer.WalkwayRenderState> {
 
     public WalkwayRenderer(BlockEntityRendererProvider.Context context) {
         super(context);
     }
 
     @Override
-    protected void renderSafe(WalkwayBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer, int light, int overlay) {
-        if (VisualizationManager.supportsVisualization(be.getLevel())) return;
-        BlockState state = this.getRenderedBlockState(be);
-        KineticBlock kinetic = (KineticBlock) state.getBlock();
-        WalkwayBlock walkway = (WalkwayBlock) state.getBlock();
-        Direction facing = walkway.getFacing(state);
+    public WalkwayRenderState createRenderState() {
+        return new WalkwayRenderState();
+    }
 
+    @Override
+    public void extractRenderState(WalkwayBlockEntity be, WalkwayRenderState state, float tickProgress, Vec3 cameraPos,
+                                   ModelFeatureRenderer.@Nullable CrumblingOverlay crumblingOverlay) {
         Level level = be.getLevel();
-        BlockPos pos = be.getBlockPos();
+        updateBaseRenderState(be, state, level, crumblingOverlay);
+        state.parts.clear();
 
-        RenderType type = this.getRenderType(be, state);
-        if (type != null) {
-            VertexConsumer cons = buffer.getBuffer(type);
-            if (kinetic.hasShaftTowards(level, pos, state, Direction.DOWN))
-                kineticRotationTransform(this.getHalfShaftRotatedModel(be, state, Direction.DOWN), be, Direction.Axis.Y,
-                        getAngleForBe(be, be.getBlockPos(), Direction.Axis.Y), light).renderInto(ms, cons);
+        BlockState blockState = be.getBlockState();
+        BlockPos pos = state.blockPos;
+        KineticBlock kinetic = (KineticBlock) blockState.getBlock();
+        WalkwayBlock walkway = (WalkwayBlock) blockState.getBlock();
+        Direction facing = walkway.getFacing(blockState);
 
-            Direction left = Direction.fromAxisAndDirection(kinetic.getRotationAxis(state), Direction.AxisDirection.POSITIVE);
-            Direction right = left.getOpposite();
-            if (kinetic.hasShaftTowards(level, pos, state, left))
-                renderRotatingBuffer(be, this.getHalfShaftRotatedModel(be, state, left), ms, cons, light);
-            if (kinetic.hasShaftTowards(level, pos, state, right))
-                renderRotatingBuffer(be, this.getHalfShaftRotatedModel(be, state, right), ms, cons, light);
+        Direction left = Direction.fromAxisAndDirection(kinetic.getRotationAxis(blockState), Direction.AxisDirection.POSITIVE);
+        for (Direction side : new Direction[] { left, left.getOpposite(), Direction.DOWN }) {
+            if (!kinetic.hasShaftTowards(level, pos, blockState, side))
+                continue;
+            float angle = getDegrees(side.getAxis(), be, state, level);
+            state.parts.add(new Part(CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, blockState, side)
+                    .cardinalLighting(state.cardinalLighting).light(state.lightCoords).color(state.color)
+                    .extractRenderState(), side.getAxis(), angle));
+        }
 
-            boolean isTerminal = walkway.getWalkwaySlope(state) == WalkwaySlope.TERMINAL;
-            boolean flag = facing == Direction.NORTH || facing == Direction.EAST;
-            boolean isController = be.isController();
-            Direction stepFacing = isTerminal && isController ? facing.getOpposite() : facing;
-
-            PartialModel stepModel = this.getStepModel(be);
-            SuperByteBuffer buf = CachedBuffers.partialFacing(stepModel, state, stepFacing);
-            if (!isTerminal || flag) { // Render back step
-                buf
-                        .light(light)
-                        .translate(getStepOffset(be, stepFacing, BlockPos.ZERO, false))
-                        .renderInto(ms, cons);
-            }
-            if (!isTerminal || !flag) { // Render front step
-                buf
-                        .light(light)
-                        .translate(getStepOffset(be, stepFacing, BlockPos.ZERO, true))
-                        .renderInto(ms, cons);
-            }
+        boolean isTerminal = walkway.getWalkwaySlope(blockState) == WalkwaySlope.TERMINAL;
+        boolean flag = facing == Direction.NORTH || facing == Direction.EAST;
+        Direction stepFacing = isTerminal && be.isController() ? facing.getOpposite() : facing;
+        PartialModel stepModel = this.getStepModel(be);
+        for (boolean front : new boolean[] { false, true }) {
+            if (isTerminal && front == flag)
+                continue;
+            Vector3f offset = getStepOffset(be, stepFacing, BlockPos.ZERO, front);
+            state.parts.add(new Part(CachedBuffers.partialFacing(stepModel, blockState, stepFacing)
+                    .translate(offset.x, offset.y, offset.z)
+                    .cardinalLighting(state.cardinalLighting).light(state.lightCoords)
+                    .extractRenderState(), Direction.Axis.Y, 0));
         }
     }
 
-    protected SuperByteBuffer getHalfShaftRotatedModel(KineticBlockEntity be, BlockState state, Direction dir) {
-        return CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, dir);
+    @Override
+    public void submit(WalkwayRenderState state, PoseStack matrices, SubmitNodeCollector queue, CameraRenderState cameraState) {
+        for (Part part : state.parts) {
+            matrices.pushPose();
+            if (part.angle() != 0)
+                matrices.rotateCentered(part.axis(), Mth.DEG_TO_RAD * part.angle());
+            part.model().submit(matrices, queue);
+            matrices.popPose();
+        }
     }
 
     /**
@@ -106,7 +113,7 @@ public class WalkwayRenderer extends KineticBlockEntityRenderer<WalkwayBlockEnti
         if (frontStep)
             stepOffset += 0.5f;
         stepOffset -= 0.25f;
-        offset.add(facing.step().mul(stepOffset));
+        offset.add(new Vector3f(facing.step()).mul(stepOffset));
 
         if (slope == WalkwaySlope.TOP || slope == WalkwaySlope.MIDDLE || slope == WalkwaySlope.BOTTOM) {
             float f = stepOffset - 0.25f;
@@ -132,60 +139,65 @@ public class WalkwayRenderer extends KineticBlockEntityRenderer<WalkwayBlockEnti
         boolean terminal = false;
         
         // Metal
-        if (EscalatedBlocks.METAL_WALKWAY_TERMINAL.has(state)) {
+        if (state.is(EscalatedBlocks.METAL_WALKWAY_TERMINAL)) {
             Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
             state = level.getBlockState(pos.relative(facing));
             terminal = true;
         }
-        if (EscalatedBlocks.METAL_NARROW_WALKWAY.has(state))
+        if (state.is(EscalatedBlocks.METAL_NARROW_WALKWAY))
             return EscalatedBlockPartials.DYED_METAL_WALKWAY_STEPS.getOrDefault(color, EscalatedBlockPartials.METAL_WALKWAY_STEP);
-        if (EscalatedBlocks.METAL_WIDE_WALKWAY_SIDE.has(state)) {
+        if (state.is(EscalatedBlocks.METAL_WIDE_WALKWAY_SIDE)) {
             boolean left = state.getValue(WideWalkwaySideBlock.LEFT);
             return left ? EscalatedBlockPartials.DYED_METAL_WALKWAY_STEPS_RIGHT.getOrDefault(color, EscalatedBlockPartials.METAL_WALKWAY_STEP_RIGHT)
                     : EscalatedBlockPartials.DYED_METAL_WALKWAY_STEPS_LEFT.getOrDefault(color, EscalatedBlockPartials.METAL_WALKWAY_STEP_LEFT);
         }
-        if (EscalatedBlocks.METAL_WIDE_WALKWAY_CENTER.has(state))
+        if (state.is(EscalatedBlocks.METAL_WIDE_WALKWAY_CENTER))
             return EscalatedBlockPartials.DYED_METAL_WALKWAY_STEPS_CENTER.getOrDefault(color, EscalatedBlockPartials.METAL_WALKWAY_STEP_CENTER);
 
-        if (EscalatedBlocks.METAL_NARROW_ESCALATOR.has(state))
+        if (state.is(EscalatedBlocks.METAL_NARROW_ESCALATOR))
             return EscalatedBlockPartials.DYED_METAL_ESCALATOR_STEPS.getOrDefault(color, EscalatedBlockPartials.METAL_ESCALATOR_STEP);
-        if (EscalatedBlocks.METAL_WIDE_ESCALATOR_SIDE.has(state)) {
+        if (state.is(EscalatedBlocks.METAL_WIDE_ESCALATOR_SIDE)) {
             boolean left = state.getValue(WideEscalatorSideBlock.LEFT);
             return left ? EscalatedBlockPartials.DYED_METAL_ESCALATOR_STEPS_RIGHT.getOrDefault(color, EscalatedBlockPartials.METAL_ESCALATOR_STEP_RIGHT)
                     : EscalatedBlockPartials.DYED_METAL_ESCALATOR_STEPS_LEFT.getOrDefault(color, EscalatedBlockPartials.METAL_ESCALATOR_STEP_LEFT);
         }
-        if (EscalatedBlocks.METAL_WIDE_ESCALATOR_CENTER.has(state))
+        if (state.is(EscalatedBlocks.METAL_WIDE_ESCALATOR_CENTER))
             return EscalatedBlockPartials.DYED_METAL_ESCALATOR_STEPS_CENTER.getOrDefault(color, EscalatedBlockPartials.METAL_ESCALATOR_STEP_CENTER);
 
         // Wooden
-        if (EscalatedBlocks.WOODEN_WALKWAY_TERMINAL.has(state)) {
+        if (state.is(EscalatedBlocks.WOODEN_WALKWAY_TERMINAL)) {
             Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
             state = level.getBlockState(pos.relative(facing));
             terminal = true;
         }
-        if (EscalatedBlocks.WOODEN_NARROW_WALKWAY.has(state))
+        if (state.is(EscalatedBlocks.WOODEN_NARROW_WALKWAY))
             return EscalatedBlockPartials.DYED_WOODEN_WALKWAY_STEPS.getOrDefault(color, EscalatedBlockPartials.WOODEN_WALKWAY_STEP);
-        if (EscalatedBlocks.WOODEN_WIDE_WALKWAY_SIDE.has(state)) {
+        if (state.is(EscalatedBlocks.WOODEN_WIDE_WALKWAY_SIDE)) {
             boolean left = state.getValue(WideWalkwaySideBlock.LEFT);
             return left ? EscalatedBlockPartials.DYED_WOODEN_WALKWAY_STEPS_RIGHT.getOrDefault(color, EscalatedBlockPartials.WOODEN_WALKWAY_STEP_RIGHT)
                     : EscalatedBlockPartials.DYED_WOODEN_WALKWAY_STEPS_LEFT.getOrDefault(color, EscalatedBlockPartials.WOODEN_WALKWAY_STEP_LEFT);
         }
-        if (EscalatedBlocks.WOODEN_WIDE_WALKWAY_CENTER.has(state))
+        if (state.is(EscalatedBlocks.WOODEN_WIDE_WALKWAY_CENTER))
             return EscalatedBlockPartials.DYED_WOODEN_WALKWAY_STEPS_CENTER.getOrDefault(color, EscalatedBlockPartials.WOODEN_WALKWAY_STEP_CENTER);
 
-        if (EscalatedBlocks.WOODEN_NARROW_ESCALATOR.has(state))
+        if (state.is(EscalatedBlocks.WOODEN_NARROW_ESCALATOR))
             return EscalatedBlockPartials.DYED_WOODEN_ESCALATOR_STEPS.getOrDefault(color, EscalatedBlockPartials.WOODEN_ESCALATOR_STEP);
-        if (EscalatedBlocks.WOODEN_WIDE_ESCALATOR_SIDE.has(state)) {
+        if (state.is(EscalatedBlocks.WOODEN_WIDE_ESCALATOR_SIDE)) {
             boolean left = state.getValue(WideEscalatorSideBlock.LEFT);
             return left ? EscalatedBlockPartials.DYED_WOODEN_ESCALATOR_STEPS_RIGHT.getOrDefault(color, EscalatedBlockPartials.WOODEN_ESCALATOR_STEP_RIGHT)
                     : EscalatedBlockPartials.DYED_WOODEN_ESCALATOR_STEPS_LEFT.getOrDefault(color, EscalatedBlockPartials.WOODEN_ESCALATOR_STEP_LEFT);
         }
-        if (EscalatedBlocks.WOODEN_WIDE_ESCALATOR_CENTER.has(state))
+        if (state.is(EscalatedBlocks.WOODEN_WIDE_ESCALATOR_CENTER))
             return EscalatedBlockPartials.DYED_WOODEN_ESCALATOR_STEPS_CENTER.getOrDefault(color, EscalatedBlockPartials.WOODEN_ESCALATOR_STEP_CENTER);
 
-        if (terminal && VisualizationHelper.canVisualize(be))
-            be.lazyResetClientRender = true; // Reset next tick
         return EscalatedBlockPartials.DYED_METAL_WALKWAY_STEPS.get(DyeColor.RED); // Troubleshooting
     }
+
+
+    public static class WalkwayRenderState extends KineticRenderState {
+        public final List<Part> parts = new ArrayList<>();
+    }
+
+    public record Part(SuperByteBufferRenderState model, Direction.Axis axis, float angle) {}
 
 }

@@ -1,14 +1,16 @@
 package rbasamoyai.escalated.walkways;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.AllSoundEvents;
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
-import com.tterrag.registrate.util.nullness.NonNullSupplier;
+import com.zurrtum.create.AllItems;
+import net.minecraft.util.Prediction;
+import com.zurrtum.create.AllBlocks;
+import com.zurrtum.create.AllSoundEvents;
+import com.zurrtum.create.content.kinetics.base.KineticBlockEntity;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -27,7 +29,7 @@ public class WideWalkwayCenterBlock extends AbstractWalkwayBlock {
 
     public static final BooleanProperty SHAFT = BooleanProperty.create("shaft");
 
-    public WideWalkwayCenterBlock(Properties properties, NonNullSupplier<WalkwaySet> walkwaySetSupplier) {
+    public WideWalkwayCenterBlock(Properties properties, Supplier<WalkwaySet> walkwaySetSupplier) {
         super(properties, walkwaySetSupplier);
         this.registerDefaultState(this.getStateDefinition().any().setValue(SHAFT, false));
     }
@@ -43,19 +45,19 @@ public class WideWalkwayCenterBlock extends AbstractWalkwayBlock {
     @Override public boolean hasWalkwayShaft(BlockState state) { return state.getValue(SHAFT);}
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (player.isShiftKeyDown() || !player.mayBuild())
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (AllBlocks.SHAFT.isIn(stack)) {
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        if (stack.is(AllItems.SHAFT)) {
             if (state.getValue(SHAFT))
-                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-            if (level.isClientSide)
-                return ItemInteractionResult.SUCCESS;
+                return InteractionResult.TRY_WITH_EMPTY_HAND;
+            if (level.isClientSide())
+                return InteractionResult.SUCCESS;
             if (!player.isCreative())
                 stack.shrink(1);
             KineticBlockEntity.switchToBlockState(level, pos, state.setValue(SHAFT, true));
-            AllBlocks.SHAFT.get().playEncaseSound(level, pos);
-            return ItemInteractionResult.SUCCESS;
+            AllBlocks.SHAFT.playEncaseSound(level, pos);
+            return InteractionResult.SUCCESS;
         }
 
         return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
@@ -70,12 +72,12 @@ public class WideWalkwayCenterBlock extends AbstractWalkwayBlock {
         Player player = context.getPlayer();
 
         if (state.getValue(SHAFT)) {
-            if (level.isClientSide)
+            if (level.isClientSide())
                 return InteractionResult.SUCCESS;
             if (player != null && !player.isCreative())
-                player.getInventory().placeItemBackInInventory(AllBlocks.SHAFT.asStack());
+                player.getInventory().placeItemBackInInventory(new ItemStack(AllItems.SHAFT), Prediction.SERVER_ONLY);
             KineticBlockEntity.switchToBlockState(level, pos, state.setValue(SHAFT, false));
-            AllSoundEvents.WRENCH_REMOVE.playOnServer(level, pos, 1, level.random.nextFloat() * .5f + .5f);
+            AllSoundEvents.WRENCH_REMOVE.playOnServer(level, pos, 1, level.getRandom().nextFloat() * .5f + .5f);
             return InteractionResult.SUCCESS;
         }
 

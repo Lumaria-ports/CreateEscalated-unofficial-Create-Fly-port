@@ -40,7 +40,7 @@ public class WalkwayMovementHandler {
 
         public void refresh(BlockPos collision, BlockState walkway) {
             this.ticksSinceLastCollision = 0;
-            this.lastCollidedPos = new BlockPos(collision).immutable();
+            this.lastCollidedPos = collision.immutable();
             this.lastCollidedState = walkway;
         }
 
@@ -88,7 +88,7 @@ public class WalkwayMovementHandler {
         // Lock entities in place
         boolean isPlayer = entity instanceof Player;
         if (entity instanceof LivingEntity living && !isPlayer)
-            living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 1, false, false));
+            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 10, 1, false, false));
 
         final Direction walkwayFacing = walkwayBlock.getFacing(blockState);
         final WalkwaySlope slope = walkwayBlock.getWalkwaySlope(blockState);
@@ -96,8 +96,8 @@ public class WalkwayMovementHandler {
         float movementSpeed = walkwayBE.getWalkwayMovementSpeed();
         final Direction movementDirection = Direction.get(axis == Direction.Axis.X ? NEGATIVE : POSITIVE, axis);
 
-        Vec3i centeringDirection = Direction.get(POSITIVE, walkwayFacing.getClockWise().getAxis()).getNormal();
-        Vec3 movement = Vec3.atLowerCornerOf(movementDirection.getNormal()).scale(movementSpeed);
+        Vec3i centeringDirection = Direction.get(POSITIVE, walkwayFacing.getClockWise().getAxis()).getUnitVec3i();
+        Vec3 movement = Vec3.atLowerCornerOf(movementDirection.getUnitVec3i()).scale(movementSpeed);
 
         double diffCenter = axis == Direction.Axis.Z ? (pos.getX() + .5d - entityPos.x) : (pos.getZ() + .5d - entityPos.z);
         if (Math.abs(diffCenter) > 48 / 64d)
@@ -154,7 +154,7 @@ public class WalkwayMovementHandler {
 
         if (isPlayer && hasMovementInput(entity) && (movingUp || movingDown)) {
             applyPlayerInputCombinedMovement(entity, transformMovement(movement, walkwayBE), movingUp, movingDown, movementSpeed);
-            if (!entity.level().isClientSide)
+            if (!entity.level().isClientSide())
                 WalkwayTravelTracker.trackPlayerOnWalkway((Player) entity, 300); // 15 seconds
             return;
         }
@@ -174,7 +174,7 @@ public class WalkwayMovementHandler {
         // Placement on steps
         entity.setOnGround(true);
 
-        if (isPlayer && !entity.level().isClientSide) {
+        if (isPlayer && !entity.level().isClientSide()) {
             WalkwayTravelTracker.trackPlayerOnWalkway((Player) entity, 300); // 15 seconds
         }
         if (!isPlayer && entity instanceof LivingEntity livingEntity) {
@@ -187,7 +187,7 @@ public class WalkwayMovementHandler {
             entity.setPos(entity.getX(), entity.getY() + movement.y, entity.getZ());
         if (movedPastEndingSlope) {
             entity.setDeltaMovement(transformMovement(movement, walkwayBE));
-            entity.hurtMarked = true;
+            entity.syncVelocity = true;
         }
     }
 
@@ -225,7 +225,7 @@ public class WalkwayMovementHandler {
 
         entity.setDeltaMovement(combined);
         entity.setOnGround(true);
-        entity.hurtMarked = true;
+        entity.syncVelocity = true;
     }
 
     private static Vec3 getWorldInput(Entity entity) {
@@ -250,7 +250,7 @@ public class WalkwayMovementHandler {
     public static boolean shouldIgnoreBlocking(Entity me, Entity other) {
         if (other instanceof HangingEntity)
             return true;
-        if (other.getPistonPushReaction() == PushReaction.IGNORE)
+        if (other.getPistonPushReaction() == PushReaction.IGNORE_ENTITY)
             return true;
         return isRidingOrBeingRiddenBy(me, other);
     }
